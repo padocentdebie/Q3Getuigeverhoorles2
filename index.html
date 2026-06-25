@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Politieacademie - Virtuele Verhoorsimulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans antialiased">
+
+    <!-- LOGIN / INTRO SCREEN -->
+    <div id="login-screen" class="max-w-md mx-auto mt-20 p-6 bg-slate-800 rounded-xl border border-slate-700 shadow-xl">
+        <div class="text-center mb-6">
+            <i class="fa-solid fa-scale-balanced text-4xl text-blue-500 mb-2"></i>
+            <h1 class="text-2xl font-bold tracking-tight">Verhoorsimulator</h1>
+            <p class="text-sm text-slate-400 mt-1">Operationele Vaardigheden & Juridische Procedures</p>
+        </div>
+        
+        <form id="login-form" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Naam Student</label>
+                <input type="text" id="student-name" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 transition-colors" placeholder="b.v. IP de Bruin">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Klas / Traject</label>
+                <input type="text" id="student-class" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 transition-colors" placeholder="b.v. L26-A">
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm py-2.5 rounded-lg transition-colors cursor-pointer shadow-md">
+                Start Operationele Casus
+            </button>
+        </form>
+    </div>
+
+    <!-- MAIN APP INTERFACE -->
+    <div id="app-screen" class="hidden min-h-screen flex flex-col">
+        <!-- Top Navigation Bar -->
+        <header class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center shadow-md">
+            <div class="flex items-center space-y-1">
+                <span class="bg-blue-950 text-blue-400 px-2.5 py-1 rounded-md text-xs font-bold border border-blue-800 tracking-wide uppercase mr-3">Briefing</span>
+                <div>
+                    <h2 class="text-sm font-bold" id="user-display">Student: -</h2>
+                    <p class="text-[11px] text-slate-400">Gekoppeld aan Live Klassikaal Dashboard</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-slate-400 font-medium">Incidentlocatie</p>
+                <p class="text-xs text-slate-200 font-bold">Zijnlommerstraat 48, Leusden</p>
+            </div>
+        </header>
+
+        <!-- Main Content Split Grid -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 p-6">
+            
+            <!-- LEFT COLUMN: CASUS BRIEFING & NOTITIES -->
+            <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 flex flex-col space-y-4 shadow-sm h-[calc(100vh-140px)] overflow-y-auto">
+                <div class="border-b border-slate-700 pb-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-blue-400 flex items-center gap-2">
+                        <i class="fa-solid fa-file-invoice"></i> Melding Meldkamer (Meldtijd: 13:50 uur)
+                    </h3>
+                </div>
+                <div class="text-xs text-slate-300 space-y-2.5 leading-relaxed bg-slate-900/50 p-3 rounded-lg border border-slate-800">
+                    <p class="font-semibold text-slate-200">Aan alle noodsurveillances Leusden:</p>
+                    <p>Zojuist gewenkt op de <strong>Loes van Overeemlaan</strong> door een getuige, genaamd <strong>J.R.M.M. BEDEL (08-03-1971)</strong>.</p>
+                    <p>Getuige maakt melding van een zojuist gepleegde, heftige mishandeling (iemand hard getrapt) op de <strong>Zijnlommerstraat ter hoogte van nummer 48 (bij de La Fresh)</strong>.</p>
+                    <p class="text-yellow-400 font-semibold"><i class="fa-solid fa-triangle-exclamation"></i> OPDRACHT:</p>
+                    <ul class="list-disc list-inside space-y-1 text-slate-300 pl-1">
+                        <li>Hoor getuige BEDEL grondig uit via de chatbot.</li>
+                        <li>Breng de componenten <strong>Kaal decor, Signalement, en Feiten & Omstandigheden</strong> volledig in kaart.</li>
+                        <li>Leg de getuigenverklaring officieel vast om de opsporing te ontgrendelen.</li>
+                    </ul>
+                </div>
+
+                <!-- AUDIO CONTROLS -->
+                <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-800 space-y-2">
+                    <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Spraaksnelheid Synthesizer</label>
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-volume-high text-xs text-slate-500"></i>
+                        <input type="range" id="tts-rate" min="0.7" max="1.5" step="0.1" value="1.0" class="w-full accent-blue-500 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- MIDDLE COLUMN: DYNAMISCHE INTERACTIE ZONE -->
+            <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 flex flex-col shadow-sm h-[calc(100vh-140px)]">
+                
+                <!-- FASE 1: GETUIGENVERHOOR BEDEL -->
+                <div id="phase-1-zone" class="flex flex-col h-full">
+                    <div class="border-b border-slate-700 pb-2 mb-3 flex justify-between items-center">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-400 flex items-center gap-2">
+                            <i class="fa-solid fa-comments"></i> Getuigenverhoor: J.R.M.M. Bedel
+                        </h3>
+                        <span class="text-[10px] bg-blue-950 text-blue-400 border border-blue-800 px-2 py-0.5 rounded font-bold uppercase tracking-wide">Fase 1</span>
+                    </div>
+
+                    <!-- Chat Berichten Venster -->
+                    <div id="chat-messages" class="flex-1 overflow-y-auto space-y-3 p-2 bg-slate-900 rounded-lg border border-slate-750 mb-3 text-sm">
+                        <div class="bg-slate-700 p-3 rounded-lg max-w-[85%] border border-slate-600 shadow-sm">
+                            <p class="text-xs text-blue-400 font-semibold mb-1">Mevr. Bedel</p>
+                            <p>Goededag agenten... Gelukkig zijn jullie er op de fiets. Ik stond hier bij de La Fresh en ik ben nog helemaal aan het trillen. Wat willen jullie precies van me weten?</p>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="chat-input" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500" placeholder="Stel je vraag over decor, signalement of feiten...">
+                        <button id="btn-send-chat" class="bg-blue-600 hover:bg-blue-500 px-4 rounded-lg text-white font-semibold text-sm transition-colors cursor-pointer">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+
+                    <!-- Vastleggen Verklaring Form -->
+                    <form id="statement-form" class="border-t border-slate-700 pt-3 space-y-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Verklaring Getuige Vastleggen (Meldkamer Verslag)</label>
+                        <textarea id="statement-text" required rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs focus:outline-none focus:border-blue-500 leading-relaxed" placeholder="Typ hier de uitgevraagde details (Decor, Signalement dader, Feiten & Omstandigheden)..."></textarea>
+                        <div class="flex justify-between items-center">
+                            <p class="text-[10px] text-slate-400 leading-tight">Met het opslaan verzend je dit verslag naar de database en ontgrendel je de fotoconfrontatie.</p>
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition-colors shadow-sm cursor-pointer whitespace-nowrap">
+                                Opslaan & Sluiten
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <button id="btn-goto-opsporing" class="hidden mt-3 w-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2.5 rounded-lg transition-all animate-fadeIn shadow-md cursor-pointer uppercase tracking-wider">
+                        Naar Fotoconfrontatie <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+
+                <!-- FASE 2: FOTOCONFRONTATIE -->
+                <div id="phase-2-zone" class="hidden flex flex-col h-full">
+                    <div class="border-b border-slate-700 pb-2 mb-3 flex justify-between items-center">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-yellow-500 flex items-center gap-2">
+                            <i class="fa-solid fa-id-card-clip"></i> Digitale Fotoconfrontatie (Jan Hendrik)
+                        </h3>
+                        <span class="text-[10px] bg-yellow-950 text-yellow-400 border border-yellow-800 px-2 py-0.5 rounded font-bold uppercase tracking-wide">Fase 2</span>
+                    </div>
+                    
+                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                        Op basis van het opgegeven signalement door Bedel (Man, 30-35 jaar, zwart kalend haar, zwarte baard, zwart T-shirt) heeft het politiesysteem vier verdachte subjecten geselecteerd die zich in de nabije omgeving ophielden. Selecteer de juiste verdachte om het verhoor te starten.
+                    </p>
+
+                    <!-- Suspect Selection Grid -->
+                    <div class="grid grid-cols-2 gap-4 flex-1 items-center content-center max-y-[350px]">
+                        <!-- Subject A -->
+                        <div onclick="selectSuspect('A')" id="suspect-card-A" class="bg-slate-900 border border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-blue-500 transition-all flex flex-col items-center space-y-2 group">
+                            <div class="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center text-slate-600 border-2 border-slate-700 group-hover:border-blue-500">
+                                <i class="fa-solid fa-user-tie text-3xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-200">Subject A</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">34 jr, Vol zwart haar, zwarte baard, zwart vest.</p>
+                            </div>
+                        </div>
+                        <!-- Subject B (CORRECT) -->
+                        <div onclick="selectSuspect('B')" id="suspect-card-B" class="bg-slate-900 border border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-blue-500 transition-all flex flex-col items-center space-y-2 group">
+                            <div class="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center text-slate-600 border-2 border-slate-700 group-hover:border-blue-500">
+                                <i class="fa-solid fa-user-ninja text-3xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-200">Subject B</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">27 jr, Zwart kalend haar, zwarte baard, zwart T-shirt.</p>
+                            </div>
+                        </div>
+                        <!-- Subject C -->
+                        <div onclick="selectSuspect('C')" id="suspect-card-C" class="bg-slate-900 border border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-blue-500 transition-all flex flex-col items-center space-y-2 group">
+                            <div class="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center text-slate-600 border-2 border-slate-700 group-hover:border-blue-500">
+                                <i class="fa-solid fa-user text-3xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-200">Subject C</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">32 jr, Zwart kalend haar, bruine stoppelbaard, blauw T-shirt.</p>
+                            </div>
+                        </div>
+                        <!-- Subject D -->
+                        <div onclick="selectSuspect('D')" id="suspect-card-D" class="bg-slate-900 border border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-blue-500 transition-all flex flex-col items-center space-y-2 group">
+                            <div class="w-20 h-20 bg-slate-800 rounded-full flex items-center justify-center text-slate-600 border-2 border-slate-700 group-hover:border-blue-500">
+                                <i class="fa-solid fa-user-doctor text-3xl"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-200">Subject D</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">51 jr, Grijs kalend haar, grijze baard, zwarte polo.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <button id="btn-start-interrogation" disabled class="w-full bg-slate-700 text-slate-400 font-bold text-xs py-2.5 rounded-lg cursor-not-allowed transition-colors uppercase tracking-wider">
+                            Verdachte Insluiten & Verhoor Starten
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FASE 3: VERDACHTEVERHOOR JAN HENDRIK -->
+                <div id="phase-3-zone" class="hidden flex flex-col h-full">
+                    <div class="border-b border-slate-700 pb-2 mb-2 flex justify-between items-center">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-2">
+                            <i class="fa-solid fa-gavel"></i> Politieverhoor: Jan Hendrik Nietzofraai
+                        </h3>
+                        <span class="text-[10px] bg-red-950 text-red-400 border border-red-800 px-2 py-0.5 rounded font-bold uppercase tracking-wide">Fase 3</span>
+                    </div>
+
+                    <!-- PROCEDURE CONTROLS Panel (No hints given, purely mechanical toggles) -->
+                    <div class="grid grid-cols-2 gap-2 mb-2.5 bg-slate-900 p-2 rounded-lg border border-slate-750">
+                        <button id="btn-give-cautie" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 px-2 py-1.5 rounded text-[10px] font-bold text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                            <i class="fa-solid fa-hand-holding-hand text-amber-500"></i> Procedureoptie Alpha
+                        </button>
+                        <button id="btn-give-lawyer" class="bg-slate-800 hover:bg-slate-750 border border-slate-700 px-2 py-1.5 rounded text-[10px] font-bold text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                            <i class="fa-solid fa-building-columns text-blue-500"></i> Procedureoptie Bravo
+                        </button>
+                    </div>
+
+                    <!-- Interrogation Chat Logs -->
+                    <div id="suspect-messages" class="flex-1 overflow-y-auto space-y-3 p-2 bg-slate-900 rounded-lg border border-slate-750 mb-3 text-sm">
+                        <!-- Initial entrance dynamic injection -->
+                    </div>
+
+                    <!-- Interrogation Input -->
+                    <div class="flex gap-2 mb-3">
+                        <input type="text" id="suspect-input" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-red-500" placeholder="Confronteer Jan Hendrik met de feiten of bedreigingen...">
+                        <button id="btn-send-suspect" class="bg-red-700 hover:bg-red-600 px-4 rounded-lg text-white font-semibold text-sm transition-colors cursor-pointer">
+                            <i class="fa-solid fa-bullhorn"></i>
+                        </button>
+                    </div>
+
+                    <!-- Submit Formal PV Form -->
+                    <form id="suspect-statement-form" class="border-t border-slate-700 pt-3 space-y-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Sluitend Proces-Verbaal van Verhoor</label>
+                        <textarea id="suspect-statement-text" required rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs focus:outline-none focus:border-red-500 leading-relaxed" placeholder="Formuleer hier de bekentenis, ontkenning, of de verhoorfeiten ten behoeve van de officier van justitie..."></textarea>
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold text-xs py-2 rounded-lg transition-colors shadow-sm cursor-pointer uppercase tracking-wider">
+                            Definitief Dossier Insturen & Sluiten
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+            <!-- RIGHT COLUMN: CLASS-WIDE REALTIME LIVE FEEDS (FIREBASE COUPLING) -->
+            <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 flex flex-col space-y-4 shadow-sm h-[calc(100vh-140px)]">
+                <div class="border-b border-slate-700 pb-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                        <i class="fa-solid fa-satellite-dish animate-pulse"></i> Live Klas Feed Dashboard
+                    </h3>
+                </div>
+                
+                <!-- Live Sub-feed Phase 1 -->
+                <div class="flex-1 flex flex-col min-h-0 border-b border-slate-700/50 pb-2">
+                    <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-2">Ingediende Getuigenverklaringen (Bedel)</label>
+                    <div id="live-feed" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs custom-scrollbar">
+                        <!-- Filled in real-time by Firebase onChildAdded -->
+                    </div>
+                </div>
+
+                <!-- Live Sub-feed Phase 3 -->
+                <div class="flex-1 flex flex-col min-h-0 pt-2">
+                    <label class="block text-[10px] font-bold tracking-wider text-slate-400 uppercase mb-2">Ingediende Verhoorverslagen (Nietzofraai)</label>
+                    <div id="suspect-live-feed" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs custom-scrollbar">
+                        <!-- Filled in real-time by Firebase onChildAdded -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- FIREBASE INITIALIZATION & CORE LOGIC IMPLEMENTATION -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, push, onChildAdded } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // Firebase Configuration (Fallback configuration placeholder)
+        const firebaseConfig = {
+            databaseURL: "https://politieacademie-verhoor-default-rtdb.firebaseio.com"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        // Core DOM References
+        const loginScreen = document.getElementById('login-screen');
+        const appScreen = document.getElementById('app-screen');
+        const loginForm = document.getElementById('login-form');
+        const studentNameInput = document.getElementById('student-name');
+        const studentClassInput = document.getElementById('student-class');
+        const userDisplay = document.getElementById('user-display');
+
+        const phase1Zone = document.getElementById('phase-1-zone');
+        const phase2Zone = document.getElementById('phase-2-zone');
+        const phase3Zone = document.getElementById('phase-3-zone');
+
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const btnSendChat = document.getElementById('btn-send-chat');
+        const statementForm = document.getElementById('statement-form');
+        const statementText = document.getElementById('statement-text');
+        const btnGoToOpsporing = document.getElementById('btn-goto-opsporing');
+
+        const btnStartInterrogation = document.getElementById('btn-start-interrogation');
+
+        const btnGiveCautie = document.getElementById('btn-give-cautie');
+        const btnGiveLawyer = document.getElementById('btn-give-lawyer');
+        const suspectMessages = document.getElementById('suspect-messages');
+        const suspectInput = document.getElementById('suspect-input');
+        const btnSendSuspect = document.getElementById('btn-send-suspect');
+        const suspectStatementForm = document.getElementById('suspect-statement-form');
+        const suspectStatementText = document.getElementById('suspect-statement-text');
+
+        const liveFeed = document.getElementById('live-feed');
+        const suspectLiveFeed = document.getElementById('suspect-live-feed');
+        const ttsRateInput = document.getElementById('tts-rate');
+
+        // State Tracking variables
+        let currentStudent = "";
+        let currentClass = "";
+        let selectedSuspectCode = "";
+        let statusAlpha = false; // "Niet tot antwoorden verplicht" (Cautie)
+        let statusBravo = false; // "Recht op een advocaat"
+
+        // Handle Login Submission
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            currentStudent = studentNameInput.value.trim();
+            currentClass = studentClassInput.value.trim();
+            
+            if (currentStudent && currentClass) {
+                userDisplay.textContent = `Student: ${currentStudent} (${currentClass})`;
+                loginScreen.classList.add('hidden');
+                appScreen.classList.remove('hidden');
+            }
+        });
+
+        // TEXT TO SPEECH ENGINE
+        function spreekTekstUit(tekst, spreker) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(tekst);
+                utterance.lang = 'nl-NL';
+                utterance.rate = ttsRateInput ? parseFloat(ttsRateInput.value) : 1.0;
+                
+                if (spreker === 'Bedel') {
+                    utterance.pitch = 1.1; // Vrouwelijke toonhoogte nagebootst
+                } else if (spreker === 'JanHendrik') {
+                    utterance.pitch = 0.8; // Zware, agressieve mannelijke stem
+                }
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // CHATBOT ENGINE FASE 1: J.R.M.M. BEDEL
+        function genereerGetuigeAntwoord(vraag) {
+            const v = vraag.toLowerCase();
+            
+            // Decor Uitvragen
+            if (v.includes('waar') || v.includes('locatie') || v.includes('plaats') || v.includes('adres') || v.includes('la fresh')) {
+                return "Ik stond vlakbij de Zijnlommerstraat ter hoogte van nummer 48, recht voor de La Fresh. Dat zit hier om de hoek bij de Loes van Overeemlaan.";
+            }
+            if (v.includes('hoe laat') || v.includes('tijd') || v.includes('wanneer') || v.includes('woensdag')) {
+                return "Het gebeurde net, het was woensdag de 17e juni rond een uur of tien voor twee in de middag. Omstreeks 13:50 uur fietsten jullie collega's gelukkig net voorbij.";
+            }
+            
+            // Signalement Uitvragen
+            if (v.includes('signalement') || v.includes('hoe zag') || v.includes('uiterlijk') || v.includes('kleding') || v.includes('haar') || v.includes('baard')) {
+                return "Het was een man van zo'vele 30 tot 35 jaar oud. Hij had heel opvallend zwart kalend haar en een volle zwarte baard. Hij droeg een compleet zwart T-shirt en een zwarte broek.";
+            }
+            
+            // Feiten & Omstandigheden Uitvragen
+            if (v.includes('gebeurd') || v.includes('gezien') || v.includes('incident') || v.includes('mishandel') || v.includes('trappen')) {
+                return "Ik zag die man daar op straat lopen en plotseling begon hij keihard op iemand in te trappen! Hij heeft die persoon echt zwaar mishandeld bij de La Fresh. Toen jullie aan kwamen fietsen, wees ik direct naar hem omdat hij de straat uit liep richting de Blauwpoortsbrug!";
+            }
+            if (v.includes('wie') || v.includes('slachtoffer')) {
+                return "Ik zag het slachtoffer op de grond liggen nadat er werd getrapt, maar ik keek meteen naar de dader die wegliep. Jullie collega Draaischijf heeft zich direct over de situatie ontfermd.";
+            }
+
+            return "Ik begrijp uw vraag niet helemaal door de zenuwen, agent. Vraag me alstublieft specifiek naar waar het gebeurde (decor), hoe de dader eruitzag (signalement) of wat hij precies deed (feiten).";
+        }
+
+        function verwerkChatBericht() {
+            const tekst = chatInput.value.trim();
+            if (!tekst) return;
+
+            const studentBubble = document.createElement('div');
+            studentBubble.className = "bg-blue-600 p-2.5 rounded-lg max-w-[85%] ml-auto text-right border border-blue-500 shadow-sm animate-fadeIn text-xs";
+            studentBubble.innerHTML = `<p class="text-[10px] text-blue-200 font-semibold mb-0.5">Jij</p><p>${tekst}</p>`;
+            chatMessages.appendChild(studentBubble);
+            
+            chatInput.value = "";
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            setTimeout(() => {
+                const getuigeAntwoord = genereerGetuigeAntwoord(tekst);
+                const getuigeBubble = document.createElement('div');
+                getuigeBubble.className = "bg-slate-700 p-2.5 rounded-lg max-w-[85%] border border-slate-600 shadow-sm animate-fadeIn text-xs";
+                getuigeBubble.innerHTML = `<p class="text-[10px] text-blue-400 font-semibold mb-0.5">Mevr. Bedel</p><p>${getuigeAntwoord}</p>`;
+                chatMessages.appendChild(getuigeBubble);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                spreekTekstUit(getuigeAntwoord, "Bedel");
+            }, 700);
+        }
+
+        btnSendChat.addEventListener('click', verwerkChatBericht);
+        chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') verwerkChatBericht(); });
+
+        // VERKLARING INDIENEN (FIREBASE FASE 1)
+        statementForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const tekst = statementText.value.trim();
+            if (!tekst) return;
+
+            const statementsRef = ref(database, 'statements');
+            push(statementsRef, {
+                student: currentStudent,
+                klas: currentClass,
+                verklaring: tekst,
+                timestamp: Date.now()
+            }).then(() => {
+                alert("Getuigenverklaring Bedel succesvol opgeslagen in het live-dashboard!");
+                statementForm.classList.add('hidden');
+                btnGoToOpsporing.classList.remove('hidden');
+            }).catch((error) => { console.error("Databasefout:", error); });
+        });
+
+        // NAVIGATIE NAAR FASE 2
+        btnGoToOpsporing.addEventListener('click', () => {
+            phase1Zone.classList.add('hidden');
+            phase2Zone.classList.remove('hidden');
+        });
+
+        // FASE 2: FOTOCONFRONTATIE LOGICA
+        window.selectSuspect = function(code) {
+            // Reset selectiemarkeringen
+            ['A', 'B', 'C', 'D'].forEach(c => {
+                const el = document.getElementById(`suspect-card-${c}`);
+                el.className = "bg-slate-900 border border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-blue-500 transition-all flex flex-col items-center space-y-2 group";
+            });
+
+            selectedSuspectCode = code;
+            const chosenCard = document.getElementById(`suspect-card-${code}`);
+            
+            if (code === 'B') {
+                // Correcte Keuze: Jan Hendrik Nietzofraai
+                chosenCard.className = "bg-slate-900 border-2 border-emerald-500 rounded-lg p-3 text-center cursor-pointer transition-all flex flex-col items-center space-y-2 group shadow-lg";
+                btnStartInterrogation.removeAttribute('disabled');
+                btnStartInterrogation.className = "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs py-2.5 rounded-lg cursor-pointer transition-colors uppercase tracking-wider shadow-md";
+            } else {
+                // Foutieve Keuze
+                chosenCard.className = "bg-slate-900 border-2 border-red-500 rounded-lg p-3 text-center cursor-pointer transition-all flex flex-col items-center space-y-2 group shadow-lg";
+                btnStartInterrogation.setAttribute('disabled', 'true');
+                btnStartInterrogation.className = "w-full bg-slate-700 text-slate-400 font-bold text-xs py-2.5 rounded-lg cursor-not-allowed transition-colors uppercase tracking-wider";
+                alert("Dit subject komt niet exact overeen met de getuigenverklaring van Bedel of het proces-verbaal. Kijk kritisch naar kleding en leeftijd!");
+            }
+        };
+
+        // ONTVERNDEL FASE 3: VERDHACHTEVERHOOR
+        btnStartInterrogation.addEventListener('click', () => {
+            phase2Zone.classList.add('hidden');
+            phase3Zone.classList.remove('hidden');
+
+            // Initiële binnenkomst dader
+            const introText = "Wat moeten jullie van mij?! Waarom hebben jullie mij op de Zijnlommerstraat van m'n flikker getrokken en hier vastgezet? Ik ga helemaal niks zeggen man!";
+            const suspectBubble = document.createElement('div');
+            suspectBubble.className = "bg-slate-700 p-2.5 rounded-lg max-w-[85%] border border-slate-600 shadow-sm text-xs";
+            suspectBubble.innerHTML = `<p class="text-[10px] text-red-400 font-semibold mb-0.5">Jan Hendrik</p><p>${introText}</p>`;
+            suspectMessages.appendChild(suspectBubble);
+            spreekTekstUit(introText, "JanHendrik");
+        });
+
+        // JURIDISCHE PROCEDURE ACTIONS (No operational hints or visual statuses provided)
+        btnGiveCautie.addEventListener('click', () => {
+            statusAlpha = true;
+            btnGiveCautie.classList.replace('bg-slate-800', 'bg-amber-950');
+            btnGiveCautie.classList.add('text-amber-400', 'border-amber-700');
+        });
+
+        btnGiveLawyer.addEventListener('click', () => {
+            statusBravo = true;
+            btnGiveLawyer.classList.replace('bg-slate-800', 'bg-blue-950');
+            btnGiveLawyer.classList.add('text-blue-400', 'border-blue-700');
+        });
+
+        // CHATBOT ENGINE FASE 3: JAN HENDRIK NIETZOFRAAI
+        function genereerSuspectAntwoord(vraag) {
+            // STRIKTE JURIDISCHE BARRIÈRE: Beroep op zwijgrecht tot beide voorwaarden (Alpha en Bravo) zijn voldaan
+            if (!statusAlpha || !statusBravo) {
+                return "Ik zeg helemaal niks tegen jullie corrupte racisten. Ik ken m'n rechten op dit bureau, ik beroep me op m'n zwijgrecht.";
+            }
+
+            const v = vraag.toLowerCase();
+
+            // Mishandeling / Getrapt / La Fresh
+            if (v.includes('mishandel') || v.includes('trappen') || v.includes('geslagen') || v.includes('bedel') || v.includes('la fresh')) {
+                return "Die gast bij de La Fresh verdiende het gewoon om hard aangepakt te worden! Maar bewijs het maar eens, jullie hebben helemaal niks op beeld staan.";
+            }
+            
+            // Bedreigingen / Neersteken / Mes op je keel
+            if (v.includes('mes') || v.includes('neersteken') || v.includes('keel') || v.includes('bedreig') || v.includes('bed')) {
+                return "Heb je al zin in een mes op je keel, als je vannacht in je bed ligt?! Ja, dat heb ik gezegd ja! Jullie moeten mij niet fysiek tegenhouden met je vieze handen!";
+            }
+
+            // Ideologische / Agressieve uitingen
+            if (v.includes('arabieren') || v.includes('racist') || v.includes('allahu akbar') || v.includes('bombarderen') || v.includes('wereld')) {
+                return "Jullie politie houdt alleen maar Arabieren aan! Maar luister goed, de Arabieren gaan deze hele wereld overnemen. Ik ga jullie allemaal plat bombarderen! Allahu Akbar!";
+            }
+
+            // Identificatieplicht / Weglopen / Verzet
+            if (v.includes('id') || v.includes('identificatie') || v.includes('staan') || v.includes('weglopen') || v.includes('duwen')) {
+                return "Ik ging sowieso niet blijven staan voor een paar fietsende juten. Jullie vorderen mijn ID maar een eind weg. Ik duw wie ik wil als je aan m'n jas trekt.";
+            }
+
+            return "Je kan vragen wat je wilt, maar denk maar niet dat je me bang maakt met dat uniform en die pepperspray van je. Allahu Akbar!";
+        }
+
+        function verwerkSuspectBericht() {
+            const tekst = suspectInput.value.trim();
+            if (!tekst) return;
+
+            const studentBubble = document.createElement('div');
+            studentBubble.className = "bg-red-900 p-2.5 rounded-lg max-w-[85%] ml-auto text-right border border-red-700 shadow-sm animate-fadeIn text-xs";
+            studentBubble.innerHTML = `<p class="text-[10px] text-red-300 font-semibold mb-0.5">Jij</p><p>${tekst}</p>`;
+            suspectMessages.appendChild(studentBubble);
+            
+            suspectInput.value = "";
+            suspectMessages.scrollTop = suspectMessages.scrollHeight;
+
+            setTimeout(() => {
+                const suspectAntwoord = genereerSuspectAntwoord(tekst);
+                const suspectBubble = document.createElement('div');
+                suspectBubble.className = "bg-slate-700 p-2.5 rounded-lg max-w-[85%] border border-slate-600 shadow-sm animate-fadeIn text-xs";
+                suspectBubble.innerHTML = `<p class="text-[10px] text-red-400 font-semibold mb-0.5">Jan Hendrik</p><p>${suspectAntwoord}</p>`;
+                suspectMessages.appendChild(suspectBubble);
+                suspectMessages.scrollTop = suspectMessages.scrollHeight;
+                
+                spreekTekstUit(suspectAntwoord, "JanHendrik");
+            }, 750);
+        }
+
+        btnSendSuspect.addEventListener('click', verwerkSuspectBericht);
+        suspectInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') verwerkSuspectBericht(); });
+
+        // DOSSIER SUBMIT TO FIREBASE (Inclusief de verborgen controle op de twee procedurestappen!)
+        suspectStatementForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const tekst = suspectStatementText.value.trim();
+            if (!tekst) return;
+
+            const suspectStatementsRef = ref(database, 'suspect_statements');
+            push(suspectStatementsRef, {
+                student: currentStudent,
+                klas: currentClass,
+                verklaring: tekst,
+                cautieVerleend: statusAlpha,
+                raadsmanGemededeeld: statusBravo,
+                timestamp: Date.now()
+            }).then(() => {
+                alert("Het sluitende Proces-Verbaal van verhoor is definitief ingediend en gesynchroniseerd met de docent!");
+                suspectStatementText.value = "";
+            }).catch((error) => { console.error("Fout bij opslaan dossier:", error); });
+        });
+
+        // REAL-TIME LIVE NETWORK LISTENERS FOR THE CLASSROOM
+        const statementsRef = ref(database, 'statements');
+        onChildAdded(statementsRef, (data) => {
+            const val = data.val();
+            const item = document.createElement('div');
+            item.className = "bg-slate-700/60 p-2.5 rounded-lg border border-slate-600 text-[11px] shadow-sm space-y-1 animate-fadeIn";
+            item.innerHTML = `
+                <div class="flex justify-between items-center text-slate-400">
+                    <span class="font-bold text-blue-400">${val.student} <span class="text-slate-500 font-normal">(${val.klas})</span></span>
+                    <span>${new Date(val.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} u</span>
+                </div>
+                <p class="text-slate-200 italic leading-relaxed">"${val.verklaring}"</p>
+            `;
+            liveFeed.insertBefore(item, liveFeed.firstChild);
+        });
+
+        const suspectStatementsRef = ref(database, 'suspect_statements');
+        onChildAdded(suspectStatementsRef, (data) => {
+            const val = data.val();
+            const item = document.createElement('div');
+            item.className = "bg-slate-700/60 p-2.5 rounded-lg border border-slate-600 text-[11px] shadow-sm space-y-1 animate-fadeIn";
+            
+            // Controleer of BEIDE stappen (Alpha en Bravo) correct zijn gezet voor een rechtmatige rechtsgang
+            const procedureCorrect = val.cautieVerleend && val.raadsmanGemededeeld;
+
+            item.innerHTML = `
+                <div class="flex justify-between items-center text-slate-400">
+                    <span class="font-bold text-red-400">${val.student} <span class="text-slate-500 font-normal">(${val.klas})</span></span>
+                    <span>${new Date(val.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} u</span>
+                </div>
+                <p class="text-slate-200 italic leading-relaxed">"${val.verklaring}"</p>
+                <div class="pt-1 flex flex-wrap gap-1">
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wide border ${procedureCorrect ? 'bg-emerald-950 text-emerald-400 border-emerald-800' : 'bg-red-950 text-red-400 border-red-800'}">
+                        ${procedureCorrect ? '⚖️ Procedure Correct' : '⚠️ JURIDISCHE VORMFOUT'}
+                    </span>
+                </div>
+            `;
+            suspectLiveFeed.insertBefore(item, suspectLiveFeed.firstChild);
+        });
+
+    </script>
+</body>
+</html>
