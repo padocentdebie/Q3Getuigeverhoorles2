@@ -1,18 +1,570 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Getuigen- & Verdachteverhoor Simulator - Politieacademie</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .feed-container {
+            height: 72vh;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+        .suspect-card.selected {
+            border-color: #ef4444;
+            background-color: rgba(239, 68, 68, 0.15);
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
 
-// Your web app's Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyA3_rzoZOWytlyAbYKKe_WuFlD8z2WvbX4",
-  authDomain: "aangifteq2les1.firebaseapp.com",
-  databaseURL: "https://aangifteq2les1-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "aangifteq2les1",
-  storageBucket: "aangifteq2les1.firebasestorage.app",
-  messagingSenderId: "1071661084879",
-  appId: "1:1071661084879:web:ec81dfed806ad75a8847ba"
-};
+    <div id="login-screen" class="flex items-center justify-center min-h-screen px-4">
+        <div class="bg-slate-800 p-8 rounded-lg shadow-xl w-full max-w-md border border-slate-700">
+            <h1 class="text-2xl font-bold text-center text-blue-400 mb-6">Verhoor Simulator Login</h1>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Naam Student</label>
+                    <input type="text" id="student-name" required class="w-full p-2.5 rounded bg-slate-700 border border-slate-600 focus:outline-none focus:border-blue-500 text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Klas</label>
+                    <select id="student-class" required class="w-full p-2.5 rounded bg-slate-700 border border-slate-600 focus:outline-none focus:border-blue-500 text-white">
+                        <option value="" disabled selected>Kies je klas...</option>
+                        <option value="Alpha">Alpha</option>
+                        <option value="Bravo">Bravo</option>
+                        <option value="Charlie">Charlie</option>
+                        <option value="Delta">Delta</option>
+                        <option value="Echo">Echo</option>
+                        <option value="Foxtrot">Foxtrot</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded font-semibold transition mt-2">Start Verhoor</button>
+            </form>
+        </div>
+    </div>
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+    <div id="app-screen" class="hidden h-screen flex flex-col">
+        <header class="bg-slate-800 p-4 border-b border-slate-700 flex justify-between items-center shadow-md">
+            <div>
+                <h1 class="text-xl font-bold text-blue-400">Casus: Mishandeling & Bedreiging Leusden</h1>
+                <p class="text-xs text-slate-400">Fase 1: Getuigenverhoor Bedel | Locatie: Zijnlommerstraat</p>
+            </div>
+            <div class="text-sm bg-slate-700 px-3 py-1.5 rounded border border-slate-600">
+                Gebruiker: <span class="user-display font-semibold text-emerald-400"></span> (<span class="class-display font-semibold text-emerald-400"></span>)
+            </div>
+        </header>
+
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-4 p-4 overflow-y-auto h-[82vh]">
+            <div class="lg:col-span-2 bg-slate-800 rounded-lg border border-slate-700 flex flex-col h-full shadow-lg">
+                <div class="p-3 border-b border-slate-700 bg-slate-750 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></div>
+                        <div>
+                            <h2 class="font-bold text-sm">J.R.M.M. Bedel (Getuige)</h2>
+                            <p class="text-xs text-slate-400">Geboortedatum: 08-03-1971 (Omwonende / Ooggetuige)</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-600">
+                        <span>🔊 Spraak-Tempo:</span>
+                        <input type="range" id="tts-rate" min="0.5" max="1.8" step="0.1" value="1.1" class="w-16 h-1 bg-slate-500 rounded-lg appearance-none cursor-pointer accent-blue-500">
+                    </div>
+                </div>
+                <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 text-base">
+                    <div class="bg-slate-700 p-3 rounded-lg max-w-[85%] border border-slate-600">
+                        <p class="text-xs text-blue-400 font-semibold mb-1">Bedel</p>
+                        <p>Goedemiddag agenten. Ik ben blij dat ik jullie fietssurveillance direct kon wenken op de Loes van Overeemlaan. Wat een schrik! Er werd zojuist verderop iemand echt vreselijk hard getrapt bij de La Fresh. Wat wilt u precies van mij weten?</p>
+                    </div>
+                </div>
+                <div class="p-3 border-t border-slate-700 bg-slate-800">
+                    <div class="flex gap-2">
+                        <input type="text" id="chat-input" placeholder="Stel een gerichte vraag aan getuige Bedel..." class="flex-1 p-2.5 rounded bg-slate-700 border border-slate-600 text-sm focus:outline-none focus:border-blue-500 text-white">
+                        <button id="btn-send-chat" class="bg-blue-600 hover:bg-blue-700 px-5 rounded text-sm font-medium transition">Vraag</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 rounded-lg border border-slate-700 flex flex-col h-full shadow-lg p-4 lg:col-span-1">
+                <h2 class="text-lg font-bold text-blue-400 mb-2">Getuigenverklaring</h2>
+                <p class="text-xs text-slate-400 mb-4">Werk hier de verklaring van Bedel uit (feiten, omstandigheden, exacte locatie en het signalement van de dader).</p>
+                <form id="statement-form" class="flex flex-col flex-1 space-y-4">
+                    <div class="flex-1 flex flex-col">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Inhoud Verklaring</label>
+                        <textarea id="statement-text" required placeholder="Typ hier de officiële getuigenverklaring uit..." class="w-full flex-1 p-3 rounded bg-slate-700 border border-slate-600 focus:outline-none focus:border-blue-500 text-sm resize-none text-white"></textarea>
+                    </div>
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 py-2.5 rounded font-semibold text-sm transition shadow-md">Verklaring Opslaan</button>
+                </form>
+                <button id="btn-go-to-opsporing" class="hidden mt-3 w-full bg-blue-600 hover:bg-blue-700 py-2.5 rounded font-semibold text-sm transition shadow-md text-center">🎯 Naar Fotoconfrontatie (Line-up)</button>
+            </div>
+
+            <div class="bg-slate-800 rounded-lg border border-slate-700 flex flex-col h-full shadow-lg p-4 lg:col-span-1">
+                <h2 class="text-lg font-bold text-amber-400 mb-1">Klassen Feedback</h2>
+                <p class="text-xs text-slate-400 mb-3">Geef elkaar constructieve feedback op de opgestelde getuigenverklaringen.</p>
+                <div id="live-feed" class="feed-container space-y-4 pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="opsporing-screen" class="hidden h-screen flex flex-col">
+        <header class="bg-slate-800 p-4 border-b border-slate-700 flex justify-between items-center shadow-md">
+            <div>
+                <h1 class="text-xl font-bold text-amber-400">Fase 2: Fotoconfrontatie (Line-up)</h1>
+                <p class="text-xs text-slate-400">Selecteer de verdachte die exact voldoet aan het signalement van getuige Bedel.</p>
+            </div>
+            <div class="text-sm bg-slate-700 px-3 py-1.5 rounded border border-slate-600">
+                Gebruiker: <span class="user-display font-semibold text-emerald-400"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 p-6 overflow-y-auto space-y-8 max-w-5xl mx-auto w-full">
+            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-md">
+                <h2 class="text-lg font-bold text-blue-400 mb-2">Wie is de weggelopen dader van de mishandeling?</h2>
+                <p class="text-xs text-slate-400 mb-4">Signalement: Man, 30 tot 35 jaar, zwarte baard, zwart T-shirt, zwarte broek en <strong>zwart kalend haar</strong>.</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div onclick="selectSuspect('A', false)" id="suspect-A" class="suspect-card border border-slate-600 rounded-lg p-4 bg-slate-700 cursor-pointer hover:border-slate-400 transition text-center">
+                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80" alt="Verdachte A" class="w-full h-52 object-cover rounded mb-3">
+                        <span class="text-sm font-semibold block text-slate-200">Verdachte A</span>
+                        <span class="text-xs text-slate-400 block mt-1">Volle bos zwart haar, zwarte baard, zwart shirt</span>
+                    </div>
+                    <div onclick="selectSuspect('B', true)" id="suspect-B" class="suspect-card border border-slate-600 rounded-lg p-4 bg-slate-700 cursor-pointer hover:border-slate-400 transition text-center">
+                        <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80" alt="Verdachte B" class="w-full h-52 object-cover rounded mb-3">
+                        <span class="text-sm font-semibold block text-emerald-400">Verdachte B (Nietzofraai)</span>
+                        <span class="text-xs text-slate-400 block mt-1">Zwart kalend haar, zwarte baard, zwart T-shirt</span>
+                    </div>
+                    <div onclick="selectSuspect('C', false)" id="suspect-C" class="suspect-card border border-slate-600 rounded-lg p-4 bg-slate-700 cursor-pointer hover:border-slate-400 transition text-center">
+                        <img src="https://images.unsplash.com/photo-1607990283143-e81e7a2c93ab?auto=format&fit=crop&w=300&q=80" alt="Verdachte C" class="w-full h-52 object-cover rounded mb-3">
+                        <span class="text-sm font-semibold block text-slate-200">Verdachte C</span>
+                        <span class="text-xs text-slate-400 block mt-1">Volledig kaalgeschoren, zwarte baard, donkergrijs shirt</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <button id="btn-start-interrogation" class="bg-red-600 hover:bg-red-700 text-white px-8 py-3 rounded-lg font-bold text-base transition shadow-lg opacity-50 cursor-not-allowed" disabled>
+                    🔒 Selecteer de juiste verdachte
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="verhoor-screen" class="hidden h-screen flex flex-col">
+        <header class="bg-slate-800 p-4 border-b border-slate-700 flex justify-between items-center shadow-md">
+            <div>
+                <h1 class="text-xl font-bold text-red-400">Fase 3: Formeel Verdachteverhoor</h1>
+                <p class="text-xs text-slate-400">Verdachte: Jan Hendrik Nietzofraai (Geboortedatum: 03-07-1998)</p>
+            </div>
+            <div class="text-sm bg-slate-700 px-3 py-1.5 rounded border border-slate-600">
+                Gebruiker: <span class="user-display font-semibold text-emerald-400"></span>
+            </div>
+        </header>
+
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-4 p-4 overflow-y-auto h-[82vh]">
+            <div class="lg:col-span-2 bg-slate-800 rounded-lg border border-slate-700 flex flex-col h-full shadow-lg">
+                <div class="p-3 border-b border-slate-700 bg-slate-750 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></div>
+                        <h2 class="font-bold text-sm text-red-400">Verhoorkamer Live-Chat</h2>
+                    </div>
+                </div>
+
+                <div id="suspect-messages" class="flex-1 p-4 overflow-y-auto space-y-3 text-base bg-slate-850">
+                    <div class="bg-slate-700 p-3 rounded-lg max-w-[85%] border border-slate-600">
+                        <p class="text-xs text-red-400 font-semibold mb-1">Nietzofraai</p>
+                        <p>Wat moet je van me? Waarom zit ik hier op dit bureau opgesloten? Ik heb helemaal niks gedaan man! Jullie politie moeten me niet lastigvallen!</p>
+                    </div>
+                </div>
+
+                <div class="p-3 border-t border-slate-700 bg-slate-800">
+                    <div class="flex gap-2">
+                        <input type="text" id="suspect-input" placeholder="Typ hier je vraag of stel de wettelijke rechten vast..." class="flex-1 p-2 rounded bg-slate-700 border border-slate-600 text-sm focus:outline-none focus:border-blue-500 text-white">
+                        <button id="btn-send-suspect" class="bg-red-600 hover:bg-red-700 px-4 rounded text-sm font-medium transition">Verzend</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 rounded-lg border border-slate-700 flex flex-col h-full shadow-lg p-4 lg:col-span-1">
+                <h2 class="text-lg font-bold text-red-400 mb-2">Verhoorverslag (PvB)</h2>
+                <p class="text-xs text-slate-400 mb-4">Noteer hier nauwkeurig de verklaringen, bekentenissen of ontkenningen van Nietzofraai.</p>
+                <form id="suspect-statement-form" class="flex flex-col flex-1 space-y-4">
+                    <div class="flex-1 flex flex-col">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Inhoudelijk Verhoorverslag</label>
+                        <textarea id="suspect-statement-text" required placeholder="Noteer hier de verklaring en gedragingen van de verdachte..." class="w-full flex-1 p-3 rounded bg-slate-700 border border-slate-600 focus:outline-none focus:border-blue-500 text-sm resize-none text-white"></textarea>
+                    </div>
+                    <button type="submit" class="bg-red-600 hover:bg-red-700 py-2.5 rounded font-semibold text-sm transition shadow-md">Verhoor Definitief Indienen</button>
+                </form>
+            </div>
+
+            <div class="bg-slate-800 rounded-lg border border-slate-700 flex flex-col h-full shadow-lg p-4 lg:col-span-1">
+                <h2 class="text-lg font-bold text-amber-400 mb-1">Verhoor Feedback Feed</h2>
+                <p class="text-xs text-slate-400 mb-3">Beoordeel elkaars verhoortechnieken en controleer of de cautie juridisch correct is toegepast.</p>
+                <div id="suspect-live-feed" class="feed-container space-y-4 pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, push, onChildAdded, onChildChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCJ5of6K5MRFXMOiEqEyZxZbs1xoJtXuN8",
+            authDomain: "pvaangifteinleveren.firebaseapp.com",
+            databaseURL: "https://pvaangifteinleveren-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "pvaangifteinleveren",
+            storageBucket: "pvaangifteinleveren.firebasestorage.app",
+            messagingSenderId: "989190242332",
+            appId: "1:989190242332:web:40bb7c408441c707835fd9"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        let currentStudent = "";
+        let currentClass = "";
+        let suspectSelectedCorrectly = false;
+        let cautieGegeven = false;
+
+        // DOM Elementen
+        const loginScreen = document.getElementById('login-screen');
+        const appScreen = document.getElementById('app-screen');
+        const opsporingScreen = document.getElementById('opsporing-screen');
+        const verhoorScreen = document.getElementById('verhoor-screen');
+        const loginForm = document.getElementById('login-form');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const btnSendChat = document.getElementById('btn-send-chat');
+        const statementForm = document.getElementById('statement-form');
+        const statementText = document.getElementById('statement-text');
+        const btnGoToOpsporing = document.getElementById('btn-go-to-opsporing');
+        const liveFeed = document.getElementById('live-feed');
+        const ttsRateInput = document.getElementById('tts-rate');
+        const btnStartInterrogation = document.getElementById('btn-start-interrogation');
+        const suspectMessages = document.getElementById('suspect-messages');
+        const suspectInput = document.getElementById('suspect-input');
+        const btnSendSuspect = document.getElementById('btn-send-suspect');
+        const suspectStatementForm = document.getElementById('suspect-statement-form');
+        const suspectStatementText = document.getElementById('suspect-statement-text');
+        const suspectLiveFeed = document.getElementById('suspect-live-feed');
+
+        // Line-up Selectie
+        window.selectSuspect = function(cardLetter, isCorrect) {
+            document.querySelectorAll(`#opsporing-screen .suspect-card`).forEach(el => {
+                el.classList.remove('selected', 'border-blue-500', 'bg-blue-950/40');
+            });
+            const selectedCard = document.getElementById(`suspect-${cardLetter}`);
+            selectedCard.classList.add('selected');
+
+            suspectSelectedCorrectly = isCorrect;
+
+            if (suspectSelectedCorrectly) {
+                btnStartInterrogation.removeAttribute('disabled');
+                btnStartInterrogation.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnStartInterrogation.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+                btnStartInterrogation.innerText = "🔓 Verdachte Geïdentificeerd! Start Verhoor";
+            } else {
+                btnStartInterrogation.setAttribute('disabled', 'true');
+                btnStartInterrogation.classList.add('opacity-50', 'cursor-not-allowed');
+                btnStartInterrogation.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+                btnStartInterrogation.innerText = "🔒 Selecteer de juiste verdachte";
+            }
+        };
+
+        // Spraak Generator
+        function spreekTekstUit(tekst, stemType) {
+            if (!window.speechSynthesis) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(tekst);
+            u.lang = 'nl-NL';
+            u.rate = parseFloat(ttsRateInput ? ttsRateInput.value : 1.1);
+            
+            const voices = window.speechSynthesis.getVoices();
+            if (stemType === "Bedel") {
+                const fVoice = voices.find(v => v.lang.startsWith('nl') && (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('google') || v.name.toLowerCase().includes('zira')));
+                if (fVoice) u.voice = fVoice;
+            } else {
+                const mVoice = voices.find(v => v.lang.startsWith('nl') && (v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('david')));
+                if (mVoice) u.voice = mVoice;
+            }
+            window.speechSynthesis.speak(u);
+        }
+
+        // LOGIN LOGICA
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            currentStudent = document.getElementById('student-name').value.trim();
+            currentClass = document.getElementById('student-class').value;
+
+            if (currentStudent && currentClass) {
+                document.querySelectorAll('.user-display').forEach(el => el.textContent = currentStudent);
+                document.querySelectorAll('.class-display').forEach(el => el.textContent = currentClass);
+                loginScreen.classList.add('hidden');
+                appScreen.classList.remove('hidden');
+
+                // Meldkamer dispatch bericht
+                const ocBubble = document.createElement('div');
+                ocBubble.className = "bg-slate-900/80 p-3 rounded-lg max-w-[90%] border border-amber-500/45 text-xs shadow-md mb-2";
+                ocBubble.innerHTML = `
+                    <p class="text-amber-400 font-bold uppercase tracking-wide flex items-center gap-1 mb-1">
+                        <span>🚨 OC (Operationeel Centrum) Briefing</span>
+                    </p>
+                    <p class="text-slate-300"><strong>Melding:</strong> Woensdag 17 juni 2026 om 13:50 uur. Fietssurveillance Leusden (De Bruin & Draaischijf) aangesproken op de Loes van Overeemlaan door getuige Bedel. Ter hoogte van Zijnlommerstraat 48 (La Fresh) is iemand zojuist hard getrapt en mishandeld. Verdachte is weggelopen richting Blauwpoortsbrug. Hoor getuige Bedel uit voor het signalement.</p>
+                `;
+                chatMessages.appendChild(ocBubble);
+            }
+        });
+
+        // RECONSTRUEER/UPDATE KAARTEN ZONDER CHAT INVENTARIS TE VERSTOOREN
+        function bouwVerklaringCard(pad, uniekeKey, data) {
+            const feedId = pad === 'statements' ? 'live-feed' : 'suspect-live-feed';
+            const feedContainer = document.getElementById(feedId);
+            if (!feedContainer) return;
+
+            let card = document.getElementById(`card-${pad}-${uniekeKey}`);
+            
+            let feedbackHtml = "";
+            if (data.feedback) {
+                Object.values(data.feedback).forEach(f => {
+                    feedbackHtml += `
+                        <div class="bg-slate-900/60 p-2 rounded border border-slate-700 text-xs text-slate-300 mb-1">
+                            <span class="font-bold text-amber-400">${f.van}:</span> ${f.tekst}
+                        </div>`;
+                });
+            }
+
+            if (!card) {
+                card = document.createElement('div');
+                card.id = `card-${pad}-${uniekeKey}`;
+                card.className = "bg-slate-700/70 p-3 rounded-lg border border-slate-600 shadow-sm space-y-2 text-sm";
+                card.innerHTML = `
+                    <div class="flex justify-between items-center text-xs text-slate-400 border-b border-slate-600/50 pb-1">
+                        <span class="font-semibold text-emerald-400">${data.student} (${data.klas})</span>
+                        <span>${new Date(data.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} u</span>
+                    </div>
+                    <p class="text-slate-100 whitespace-pre-wrap bg-slate-800/40 p-2 rounded border border-slate-700/30">${data.verklaring || data.verslag}</p>
+                    <div class="pt-1">
+                        <p class="text-xs font-semibold text-amber-400 mb-1">Feedback van collega's:</p>
+                        <div id="feedback-list-${pad}-${uniekeKey}" class="space-y-1 max-h-32 overflow-y-auto">
+                            ${feedbackHtml || '<p class="text-xs text-slate-500 italic">Nog geen feedback ontvangen.</p>'}
+                        </div>
+                    </div>
+                    <div class="flex gap-1.5 pt-1">
+                        <input type="text" id="input-${pad}-${uniekeKey}" placeholder="Typ feedback..." class="flex-1 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-blue-500">
+                        <button onclick="window.verzendFeedback('${pad}', '${uniekeKey}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-2.5 py-1 rounded transition">Stuur</button>
+                    </div>
+                `;
+                feedContainer.appendChild(card);
+                
+                // Alleen scrollen als het de eigen zojuist geplaatste kaart van de student is
+                if (data.student === currentStudent) {
+                    feedContainer.scrollTop = feedContainer.scrollHeight;
+                }
+            } else {
+                // UPDATE ALLEEN DE INHOUD VAN DE FEEDBACKLIJST. Het invoerveld blijft onaangetast!
+                const listContainer = document.getElementById(`feedback-list-${pad}-${uniekeKey}`);
+                if (listContainer) {
+                    listContainer.innerHTML = feedbackHtml || '<p class="text-xs text-slate-500 italic">Nog geen feedback ontvangen.</p>';
+                }
+            }
+        }
+
+        // VERZEND FEEDBACK NAAR FIREBASE
+        window.verzendFeedback = function(pad, uniekeKey) {
+            const inputVeld = document.getElementById(`input-${pad}-${uniekeKey}`);
+            const feedbackTekst = inputVeld.value.trim();
+            if (!feedbackTekst) return;
+
+            const feedbackLocatie = ref(database, `${pad}/${uniekeKey}/feedback`);
+            push(feedbackLocatie, {
+                van: currentStudent || "Anonieme Collega",
+                tekst: feedbackTekst,
+                timestamp: Date.now()
+            }).then(() => {
+                inputVeld.value = "";
+            }).catch((error) => {
+                console.error("Fout tijdens versturen feedback:", error);
+            });
+        };
+
+        // CHAT LOGICA GETUIGE BEDEL (FASE 1)
+        function genereerGetuigenAntwoord(vraag) {
+            const v = vraag.toLowerCase();
+            if (v.includes("hallo") || v.includes("wie ben") || v.includes("voorstellen") || v.includes("naam")) {
+                return "Ik ben J.R.M.M. Bedel, geboren op 8 maart 1971. Ik woon hier in de buurt.";
+            }
+            if (v.includes("gebeurd") || v.includes("incident") || v.includes("gezien") || v.includes("mishandeling") || v.includes("getrapt")) {
+                return "Ik zag dat er op de Zijnlommerstraat ter hoogte van nummer 48, recht voor de La Fresh, zojuist iemand keihard werd getrapt. Het was een zware mishandeling! De dader liep daarna snel weg.";
+            }
+            if (v.includes("signalement") || v.includes("hoe zag") || v.includes("uiterlijk") || v.includes("kleding") || v.includes("verdachte") || v.includes("haar")) {
+                return "Het was een man van zo'n 30 tot 35 jaar oud. Hij had heel duidelijk zwart kalend haar, een zwarte baard, en hij droeg een zwart T-shirt en een zwarte broek.";
+            }
+            if (v.includes("waar") || v.includes("richting") || v.includes("heen")) {
+                return "Hij liep met flinke pas de Zijnlommerstraat uit, in de richting van de Blauwpoortsbrug.";
+            }
+            if (v.includes("politie") || v.includes("agent") || v.includes("gewenkt")) {
+                return "Ik zag agent De Bruin en zijn collega Draaischijf in uniform op de politiefiets voorbijrijden op de Loes van Overeemlaan. Ik heb hen direct gewenkt en gewezen op de dader die verderop liep.";
+            }
+            return "Ik weet niet precies wat u vraagt, maar die man van 30-35 jaar met die zwarte baard, zwart T-shirt en zwart kalend haar trapte iemand bij de La Fresh op nummer 48 en vluchtte naar de Blauwpoortsbrug!";
+        }
+
+        function verwerkGetuigenBericht() {
+            const tekst = chatInput.value.trim();
+            if (!tekst) return;
+
+            const userBubble = document.createElement('div');
+            userBubble.className = "bg-blue-600/30 p-3 rounded-lg max-w-[85%] border border-blue-500/40 ml-auto shadow-sm";
+            userBubble.innerHTML = `<p class="text-xs text-blue-300 font-semibold mb-1">Jij</p><p>${tekst}</p>`;
+            chatMessages.appendChild(userBubble);
+            chatInput.value = "";
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            setTimeout(() => {
+                const antwoord = genereerGetuigenAntwoord(tekst);
+                const replyBubble = document.createElement('div');
+                replyBubble.className = "bg-slate-700 p-3 rounded-lg max-w-[85%] border border-slate-600 shadow-sm shadow-black/20 animate-fade-in";
+                replyBubble.innerHTML = `<p class="text-xs text-blue-400 font-semibold mb-1">Bedel</p><p>${antwoord}</p>`;
+                chatMessages.appendChild(replyBubble);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                spreekTekstUit(antwoord, "Bedel");
+            }, 700);
+        }
+
+        btnSendChat.addEventListener('click', verwerkGetuigenBericht);
+        chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') verwerkGetuigenBericht(); });
+
+        // VERKLARING OPSLAAN & NAVIGEREN NAAR LINE-UP
+        statementForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const tekst = statementText.value.trim();
+            if (!tekst) return;
+
+            push(ref(database, 'statements'), {
+                student: currentStudent,
+                klas: currentClass,
+                verklaring: tekst,
+                timestamp: Date.now()
+            }).then(() => {
+                alert("Getuigenverklaring succesvol opgeslagen in de live database!");
+                btnGoToOpsporing.classList.remove('hidden');
+            });
+        });
+
+        btnGoToOpsporing.addEventListener('click', () => {
+            appScreen.classList.add('hidden');
+            opsporingScreen.classList.remove('hidden');
+        });
+
+        // TRANSITIE VAN FOTOCONFRONTATIE NAAR VERDACHTEVERHOOR (FASE 3)
+        btnStartInterrogation.addEventListener('click', () => {
+            opsporingScreen.classList.add('hidden');
+            verhoorScreen.classList.remove('hidden');
+
+            // Instructiebericht vanuit de hulpofficier injecteren in de chatgeschiedenis
+            const instructieBubble = document.createElement('div');
+            instructieBubble.className = "bg-slate-900/90 p-4 rounded-lg max-w-[95%] border border-amber-500 text-xs shadow-lg mb-3";
+            instructieBubble.innerHTML = `
+                <p class="text-amber-400 font-bold uppercase tracking-wider mb-1">⚠️ WETBOEK VAN STRAFVORDERING - INSTRUCTIE VERHOOR</p>
+                <p class="text-slate-300 leading-relaxed">Je staat op het punt het verhoor te openen met <strong>Jan Hendrik Nietzofraai</strong>. Hij is op de Zijnlommerstraat ter hoogte van nummer 18 om 13:55 uur aangehouden voor de Wet op de identificatieplicht na fysiek verzet.<br><br>
+                <strong>VERPLICHT:</strong> De lay-out bevat bewust geen hulpmiddelen of herinneringen. Je dient de <strong>cautie</strong> (wijzen op het zwijgrecht en recht op rechtsbijstand) <strong>handmatig</strong> als tekst in de chat te formuleren voordat je inhoudelijke vragen stelt!</p>
+            `;
+            suspectMessages.appendChild(instructieBubble);
+        });
+
+        // CHAT LOGICA VERDACHTE NIETZOFRAAI (FASE 3)
+        function genereerSuspectAntwoord(vraag) {
+            const v = vraag.toLowerCase();
+
+            // Automatische detectie of de student de cautie verleent via teksttriggers
+            if (!cautieGegeven && (v.includes("cautie") || v.includes("zwijgen") || v.includes("zwijgrecht") || v.includes("niet tot antwoorden") || v.includes("advocaat"))) {
+                cautieGegeven = true;
+                return "Allahu Akbar! Dus je vertelt me eindelijk m'n rechten? Denk je dat ik bang ben voor je cautie? Ja, ik weet nu dat ik m'n mond mag houden. Maar luister, jullie racisten pakken ook altijd Arabieren! Wij gaan de wereld overnemen!";
+            }
+
+            // Reactiepatroon als de cautie nog NIET is gegeven
+            if (!cautieGegeven) {
+                if (v.includes("mes") || v.includes("bedreig") || v.includes("keel")) {
+                    return "Wat nou mes? Waarom spreek je me aan? Heb je al zin in een mes op je keel als je vannacht in je bed ligt?! Vertel me eerst m'n rechten voor je me beschuldigt!";
+                }
+                return "Ik zeg helemaal niks tegen jullie racisten tot je me m'n rechten vertelt! Waarom ben ik staande gehouden? De politie houdt alleen maar Arabieren aan!";
+            }
+
+            // Reactiepatroon nadat de cautie WEL is gegeven (Inhoudelijk/Confronterend uit het PvB)
+            if (v.includes("mes") || v.includes("keel") || v.includes("bed") || v.includes("bedreig")) {
+                return "Ik heb gezegd wat ik gezegd heb! Heb je al zin in een mes op je keel, als je vannacht in je bed ligt? Ik vind jullie racisten! En ja, bij de insluitingsfouillering op het bureau vonden ze m'n grote mes. Dus? Als ik had gewild had ik je allang neergestoken!";
+            }
+            if (v.includes("mishandeling") || v.includes("getrapt") || v.includes("la fresh") || v.includes("48") || v.includes("bedel")) {
+                return "Mishandeling bij de La Fresh op nummer 48? Die getuige Bedel lult uit haar nek! Ik heb niemand getrapt man! Jullie geloven haar direct omdat jullie racisten zijn!";
+            }
+            if (v.includes("weglopen") || v.includes("fiets") || v.includes("hand") || v.includes("wegduwen")) {
+                return "Toen die fietser (verbalisant De Bruin) me wilde tegenhouden bij de Zijnlommerstraat, zei ik dat ik niet ging blijven staan! Natuurlijk duwde ik zijn hand met kracht weg toen hij me aanraakte! Wat moet je van me?";
+            }
+            if (v.includes("bombarderen") || v.includes("wereld") || v.includes("arabieren")) {
+                return "De Arabieren gaan de wereld overnemen! Ik ga jullie allemaal plat bombarderen! Schrijf dat maar op in je verhoorverslag!";
+            }
+            if (v.includes("allahu akbar")) {
+                return "Allahu Akbar! Jullie kunnen me niks maken met je Wet op de identificatieplicht!";
+            }
+            if (v.includes("waarom") || v.includes("aangehouden") || v.includes("identificatie")) {
+                return "Je zei dat ik om 13:55 uur was aangehouden ter hoogte van de Zijnlommerstraat 18 voor de Wet op de identificatieplicht. Onzinwet! Puur racisme omdat ik wegliep richting de Blauwpoortsbrug!";
+            }
+
+            return "Schrijf maar op wat je wilt. Jullie zijn racisten. Ik ga jullie allemaal plat bombarderen, de Arabieren gaan de wereld overnemen! Allahu Akbar!";
+        }
+
+        function verwerkSuspectBericht() {
+            const tekst = suspectInput.value.trim();
+            if (!tekst) return;
+
+            const userBubble = document.createElement('div');
+            userBubble.className = "bg-red-900/30 p-3 rounded-lg max-w-[85%] border border-red-500/30 ml-auto shadow-sm";
+            userBubble.innerHTML = `<p class="text-xs text-red-300 font-semibold mb-1">Jij</p><p>${tekst}</p>`;
+            suspectMessages.appendChild(userBubble);
+            suspectInput.value = "";
+            suspectMessages.scrollTop = suspectMessages.scrollHeight;
+
+            setTimeout(() => {
+                const suspectAntwoord = genereerSuspectAntwoord(tekst);
+                const suspectBubble = document.createElement('div');
+                suspectBubble.className = "bg-slate-700 p-3 rounded-lg max-w-[85%] border border-slate-600 shadow-sm";
+                suspectBubble.innerHTML = `<p class="text-xs text-red-400 font-semibold mb-1">Nietzofraai</p><p>${suspectAntwoord}</p>`;
+                suspectMessages.appendChild(suspectBubble);
+                suspectMessages.scrollTop = suspectMessages.scrollHeight;
+                spreekTekstUit(suspectAntwoord, "Nietzofraai");
+            }, 800);
+        }
+
+        btnSendSuspect.addEventListener('click', verwerkSuspectBericht);
+        suspectInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') verwerkSuspectBericht(); });
+
+        // VERDOORVERSLAG OPSLAAN IN FIREBASE
+        suspectStatementForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const tekst = suspectStatementText.value.trim();
+            if (!tekst) return;
+
+            push(ref(database, 'suspect_statements'), {
+                student: currentStudent,
+                klas: currentClass,
+                verslag: tekst,
+                timestamp: Date.now()
+            }).then(() => {
+                alert("Het officiële verhoorverslag is succesvol verwerkt en opgeslagen!");
+            });
+        });
+
+        // REALTIME DATABASE LISTENERS (Met behoud van focus voor invoervelden)
+        onChildAdded(ref(database, 'statements'), (snapshot) => {
+            bouwVerklaringCard('statements', snapshot.key, snapshot.val());
+        });
+        onChildChanged(ref(database, 'statements'), (snapshot) => {
+            bouwVerklaringCard('statements', snapshot.key, snapshot.val());
+        });
+
+        onChildAdded(ref(database, 'suspect_statements'), (snapshot) => {
+            bouwVerklaringCard('suspect_statements', snapshot.key, snapshot.val());
+        });
+        onChildChanged(ref(database, 'suspect_statements'), (snapshot) => {
+            bouwVerklaringCard('suspect_statements', snapshot.key, snapshot.val());
+        });
+    </script>
+</body>
+</html>
