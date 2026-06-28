@@ -15,6 +15,85 @@
             border-color: #ef4444;
             background-color: rgba(239, 68, 68, 0.15);
         }
+
+        /* ----- STIJLEN VOOR DE LOGIKWIS ----- */
+        #puzzle-table {
+            border-collapse: collapse;
+            margin: 20px auto;
+        }
+        #puzzle-table td, #puzzle-table th {
+            border: 1px solid #718096;
+            width: 55px;
+            height: 55px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        #puzzle-table .block-boundary {
+            border-right: 3px solid #2d3748;
+        }
+        #puzzle-table tr.block-boundary td {
+            border-bottom: 3px solid #2d3748;
+        }
+        #puzzle-table .row-header {
+            width: 140px;
+            text-align: right;
+            padding-right: 12px;
+            font-weight: bold;
+            background: #f7fafc;
+        }
+        #puzzle-table .col-header {
+            height: 120px;
+            vertical-align: bottom;
+            border: none;
+        }
+        #puzzle-table .col-header span {
+            transform: rotate(-45deg);
+            display: block;
+            width: 55px;
+            transform-origin: left bottom;
+            margin-left: 25px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        #puzzle-table .cell {
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.4em;
+            user-select: none;
+            position: relative;
+        }
+        #puzzle-table .cell:hover {
+            background: #edf2f7;
+        }
+        #puzzle-table .state-X {
+            color: #e53e3e;
+        }
+        #puzzle-table .state-V {
+            color: #38a169;
+            background: #c6f6d5 !important;
+        }
+        #puzzle-table .clear-btn {
+            display: none;
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            font-size: 11px;
+            color: #a0aec0;
+            cursor: pointer;
+            font-weight: normal;
+        }
+        #puzzle-table .cell:hover .clear-btn {
+            display: block;
+        }
+        #puzzle-table .clear-btn:hover {
+            color: #e53e3e;
+            font-weight: bold;
+        }
+        #puzzle-table td.empty-cell {
+            background: #cbd5e0;
+            border: none;
+            cursor: default;
+        }
     </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
@@ -230,9 +309,169 @@
         </div>
     </div>
 
+    <!-- ====== FASE 4: LOGIKWIS (AANGEPAST) ====== -->
+    <div id="logikwis-screen" class="hidden h-screen flex flex-col bg-slate-900">
+        <header class="bg-slate-800 p-4 border-b border-slate-700 flex justify-between items-center shadow-md">
+            <div>
+                <h1 class="text-xl font-bold text-purple-400">🔍 Logikwis: Mishandeling Leusden</h1>
+                <p class="text-xs text-slate-400">Koppel de daders, locaties en typen mishandeling correct aan elkaar.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="text-sm bg-slate-700 px-3 py-1.5 rounded border border-slate-600">
+                    Gebruiker: <span class="user-display font-semibold text-emerald-400"></span>
+                </div>
+                <button id="btn-logout" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded text-sm font-medium transition shadow-md">Uitloggen</button>
+                <button id="btn-wipe-data" class="bg-amber-600 hover:bg-amber-700 px-3 py-1.5 rounded text-sm font-medium transition shadow-md">Wis alle data</button>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-6 flex justify-center items-start">
+            <div class="w-full max-w-6xl bg-white rounded-xl shadow-2xl p-6 text-slate-800">
+
+                <div id="win-msg" style="display:none; background:#c6f6d5; color:#22543d; padding:18px; border-radius:8px; margin-bottom:25px; font-weight:bold; text-align:center; font-size:1.2em; border:2px solid #38a169;">
+                    🚨 Zaak Opgelost! Alle combinaties kloppen!
+                </div>
+
+                <div class="clues" style="background:#f7fafc; padding:20px; border-radius:8px; margin-bottom:25px;">
+                    <h3 style="font-weight:bold; margin-bottom:10px;">📋 Dossier‑aanwijzingen (PV Biethe)</h3>
+                    <ul style="list-style:disc; padding-left:20px; line-height:1.6;">
+                        <li>De dader die de mishandeling met <strong>schoppen</strong> pleegde, was <em>niet</em> Anass, maar hij was wel op locatie <strong>La Fresh</strong>.</li>
+                        <li>De dader die <strong>slaan</strong> gebruikte, was op de <strong>Zijnlommerstraat</strong>.</li>
+                        <li><strong>Brahim</strong> was <em>niet</em> degene die <strong>stak</strong>.</li>
+                        <li><strong>Casper</strong> was <em>niet</em> op <strong>La Fresh</strong>.</li>
+                        <li><strong>Anass</strong> was <em>niet</em> op de <strong>Blauwpoortsbrug</strong>.</li>
+                        <li>De dader die <strong>stak</strong>, was <em>niet</em> op de <strong>Zijnlommerstraat</strong>.</li>
+                    </ul>
+                </div>
+
+                <div class="grid-wrapper" style="overflow-x:auto; background:white; padding:10px 0; border-radius:8px;">
+                    <table id="puzzle-table">
+                        <thead>
+                            <tr>
+                                <th style="border:none; background:none;"></th>
+                                <th class="col-header"><span>Anass</span></th>
+                                <th class="col-header"><span>Brahim</span></th>
+                                <th class="col-header block-boundary"><span>Casper</span></th>
+                                <th class="col-header"><span>La Fresh</span></th>
+                                <th class="col-header"><span>Zijnlommerstraat</span></th>
+                                <th class="col-header block-boundary"><span>Blauwpoortsbrug</span></th>
+                                <th class="col-header"><span>Schoppen</span></th>
+                                <th class="col-header"><span>Slaan</span></th>
+                                <th class="col-header"><span>Steken</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- RIJ 1: Anass -->
+                            <tr data-row="Anass">
+                                <td class="row-header">Anass</td>
+                                <td class="cell" data-col="Anass" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="La Fresh" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Zijnlommerstraat" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Blauwpoortsbrug" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Schoppen" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Slaan" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Steken" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                            </tr>
+                            <!-- RIJ 2: Brahim -->
+                            <tr data-row="Brahim">
+                                <td class="row-header">Brahim</td>
+                                <td class="cell" data-col="Anass" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="La Fresh" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Zijnlommerstraat" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Blauwpoortsbrug" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Schoppen" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Slaan" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Steken" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                            </tr>
+                            <!-- RIJ 3: Casper -->
+                            <tr class="block-boundary" data-row="Casper">
+                                <td class="row-header">Casper</td>
+                                <td class="cell" data-col="Anass" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="verdachten" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="La Fresh" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Zijnlommerstraat" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Blauwpoortsbrug" data-rgroup="verdachten" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Schoppen" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Slaan" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Steken" data-rgroup="verdachten" data-cgroup="typen"><span class="clear-btn">x</span><span class="content"></span></td>
+                            </tr>
+                            <!-- RIJ 4: La Fresh -->
+                            <tr data-row="La Fresh">
+                                <td class="row-header">La Fresh</td>
+                                <td class="cell" data-col="Anass" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="La Fresh" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Zijnlommerstraat" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Blauwpoortsbrug" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td colspan="3" class="empty-cell"></td>
+                            </tr>
+                            <!-- RIJ 5: Zijnlommerstraat -->
+                            <tr data-row="Zijnlommerstraat">
+                                <td class="row-header">Zijnlommerstraat</td>
+                                <td class="cell" data-col="Anass" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="La Fresh" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Zijnlommerstraat" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Blauwpoortsbrug" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td colspan="3" class="empty-cell"></td>
+                            </tr>
+                            <!-- RIJ 6: Blauwpoortsbrug -->
+                            <tr class="block-boundary" data-row="Blauwpoortsbrug">
+                                <td class="row-header">Blauwpoortsbrug</td>
+                                <td class="cell" data-col="Anass" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="locaties" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="La Fresh" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Zijnlommerstraat" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Blauwpoortsbrug" data-rgroup="locaties" data-cgroup="locaties"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td colspan="3" class="empty-cell"></td>
+                            </tr>
+                            <!-- RIJ 7: Schoppen -->
+                            <tr data-row="Schoppen">
+                                <td class="row-header">Schoppen</td>
+                                <td class="cell" data-col="Anass" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td colspan="6" class="empty-cell"></td>
+                            </tr>
+                            <!-- RIJ 8: Slaan -->
+                            <tr data-row="Slaan">
+                                <td class="row-header">Slaan</td>
+                                <td class="cell" data-col="Anass" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td colspan="6" class="empty-cell"></td>
+                            </tr>
+                            <!-- RIJ 9: Steken -->
+                            <tr data-row="Steken">
+                                <td class="row-header">Steken</td>
+                                <td class="cell" data-col="Anass" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell" data-col="Brahim" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td class="cell block-boundary" data-col="Casper" data-rgroup="typen" data-cgroup="verdachten"><span class="clear-btn">x</span><span class="content"></span></td>
+                                <td colspan="6" class="empty-cell"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="btn-container" style="text-align:center; margin-top:20px;">
+                        <button id="reset-puzzle-btn" class="reset-btn" style="background-color:#e53e3e; color:white; border:none; padding:12px 24px; font-size:1em; font-weight:bold; border-radius:6px; cursor:pointer; transition:background 0.2s;">Wis Volledige Puzzel</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getDatabase, ref, push, onChildAdded, onChildChanged, onChildRemoved, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getDatabase, ref, push, onChildAdded, onChildChanged, onChildRemoved, remove, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCJ5of6K5MRFXMOiEqEyZxZbs1xoJtXuN8",
@@ -251,13 +490,16 @@
         let currentStudent = "";
         let currentClass = "";
         let suspectSelectedCorrectly = false;
-        let cautieGegeven = false; // niet actief gebruikt in deze versie, maar wel voor consistentie
+        let cautieGegeven = false;
+        let statementsQuery = null;
+        let suspectStatementsQuery = null;
 
         // DOM Elementen
         const loginScreen = document.getElementById('login-screen');
         const appScreen = document.getElementById('app-screen');
         const opsporingScreen = document.getElementById('opsporing-screen');
         const verhoorScreen = document.getElementById('verhoor-screen');
+        const logikwisScreen = document.getElementById('logikwis-screen');
         const loginForm = document.getElementById('login-form');
         const chatMessages = document.getElementById('chat-messages');
         const chatInput = document.getElementById('chat-input');
@@ -275,52 +517,106 @@
         const suspectStatementText = document.getElementById('suspect-statement-text');
         const suspectLiveFeed = document.getElementById('suspect-live-feed');
 
+        // ---- SETUP LISTENERS (per klas) ----
+        function setupListeners() {
+            // Verwijder oude listeners
+            if (statementsQuery) {
+                statementsQuery.off();
+                statementsQuery = null;
+            }
+            if (suspectStatementsQuery) {
+                suspectStatementsQuery.off();
+                suspectStatementsQuery = null;
+            }
+
+            // Statements (getuigen) – alleen eigen klas
+            const statementsRef = ref(database, 'statements');
+            statementsQuery = query(statementsRef, orderByChild('klas'), equalTo(currentClass));
+            onChildAdded(statementsQuery, (snapshot) => {
+                bouwVerklaringCard('statements', snapshot.key, snapshot.val());
+            });
+            onChildChanged(statementsQuery, (snapshot) => {
+                bouwVerklaringCard('statements', snapshot.key, snapshot.val());
+            });
+            onChildRemoved(statementsQuery, (snapshot) => {
+                const card = document.getElementById(`card-statements-${snapshot.key}`);
+                if (card) card.remove();
+            });
+
+            // Suspect statements – alleen eigen klas
+            const suspectStatementsRef = ref(database, 'suspect_statements');
+            suspectStatementsQuery = query(suspectStatementsRef, orderByChild('klas'), equalTo(currentClass));
+            onChildAdded(suspectStatementsQuery, (snapshot) => {
+                bouwVerklaringCard('suspect_statements', snapshot.key, snapshot.val());
+            });
+            onChildChanged(suspectStatementsQuery, (snapshot) => {
+                bouwVerklaringCard('suspect_statements', snapshot.key, snapshot.val());
+            });
+            onChildRemoved(suspectStatementsQuery, (snapshot) => {
+                const card = document.getElementById(`card-suspect_statements-${snapshot.key}`);
+                if (card) card.remove();
+            });
+        }
+
         // ---- RESET FUNCTIE (uitloggen) ----
         function resetApp() {
-            // Stop eventuele spraak
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
             }
-            // Reset variabelen
+            // Verwijder listeners
+            if (statementsQuery) {
+                statementsQuery.off();
+                statementsQuery = null;
+            }
+            if (suspectStatementsQuery) {
+                suspectStatementsQuery.off();
+                suspectStatementsQuery = null;
+            }
+
             currentStudent = "";
             currentClass = "";
             suspectSelectedCorrectly = false;
             cautieGegeven = false;
-            // UI resetten
+
             appScreen.classList.add('hidden');
             opsporingScreen.classList.add('hidden');
             verhoorScreen.classList.add('hidden');
+            logikwisScreen.classList.add('hidden');
             loginScreen.classList.remove('hidden');
-            // Velden leegmaken
+
             document.getElementById('student-name').value = '';
             document.getElementById('student-class').value = '';
-            // Line-up selectie verwijderen
+
             document.querySelectorAll('.suspect-card').forEach(c => c.classList.remove('selected'));
             btnStartInterrogation.setAttribute('disabled', 'true');
             btnStartInterrogation.classList.add('opacity-50', 'cursor-not-allowed');
             btnStartInterrogation.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
             btnStartInterrogation.innerText = "🔒 Selecteer de juiste verdachte";
             btnGoToOpsporing.classList.add('hidden');
-            // Chats leegmaken
+
             chatMessages.innerHTML = '';
             suspectMessages.innerHTML = '';
             liveFeed.innerHTML = '';
             suspectLiveFeed.innerHTML = '';
-            // Optioneel: verklaring velden leegmaken
             statementText.value = '';
             suspectStatementText.value = '';
-            // Initieel bericht voor getuige wordt bij login weer toegevoegd
-            // Initieel bericht voor verdachte wordt bij start verhoor toegevoegd
+
+            // Puzzel resetten
+            const allCells = document.querySelectorAll('#puzzle-table .cell');
+            allCells.forEach(cell => {
+                cell.classList.remove('state-X', 'state-V');
+                cell.querySelector('.content').innerText = '';
+            });
+            document.getElementById('win-msg').style.display = 'none';
         }
 
-        // ---- DATA WISSEN (Firebase) ----
+        // ---- DATA WISSEN ----
         function wisAlleData() {
             if (confirm("Weet je zeker dat je alle ingediende verklaringen en feedback wilt verwijderen? Deze actie is onomkeerbaar!")) {
                 remove(ref(database, 'statements'))
                     .then(() => remove(ref(database, 'suspect_statements')))
                     .then(() => {
                         alert("Alle data is succesvol verwijderd.");
-                        // Optioneel: feeds leegmaken (gebeurt automatisch via onChildRemoved)
                     })
                     .catch(error => {
                         console.error("Fout bij wissen data:", error);
@@ -370,7 +666,7 @@
             }
         };
 
-        // ---- GETUIGE CHAT LOGICA ----
+        // ---- GETUIGE CHAT ----
         function genereerGetuigenAntwoord(vraag) {
             const v = vraag.toLowerCase();
             if (v.includes("hallo") || v.includes("wie ben") || v.includes("voorstellen") || v.includes("naam")) {
@@ -416,11 +712,10 @@
         btnSendChat.addEventListener('click', verwerkGetuigenBericht);
         chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') verwerkGetuigenBericht(); });
 
-        // ---- VERDACHTE CHAT LOGICA ----
+        // ---- VERDACHTE CHAT ----
         function genereerSuspectAntwoord(vraag) {
             const v = vraag.toLowerCase();
 
-            // Cautie detectie (alleen als de student het noemt)
             if (!cautieGegeven && (v.includes("cautie") || v.includes("zwijgen") || v.includes("zwijgrecht") || v.includes("niet tot antwoorden") || v.includes("advocaat"))) {
                 cautieGegeven = true;
                 return "Allahu Akbar! Dus je vertelt me eindelijk m'n rechten? Denk je dat ik bang ben voor je cautie? Ja, ik weet nu dat ik m'n mond mag houden. Maar luister, jullie racisten pakken ook altijd Arabieren! Wij gaan de wereld overnemen!";
@@ -433,7 +728,6 @@
                 return "Ik zeg helemaal niks tegen jullie racisten tot je me m'n rechten vertelt! Waarom ben ik staande gehouden? De politie houdt alleen maar Arabieren aan!";
             }
 
-            // Inhoudelijke reacties na cautie
             if (v.includes("mes") || v.includes("keel") || v.includes("bed") || v.includes("bedreig")) {
                 return "Ik heb gezegd wat ik gezegd heb! Heb je al zin in een mes op je keel, als je vannacht in je bed ligt? Ik vind jullie racisten! En ja, bij de insluitingsfouillering op het bureau vonden ze m'n grote mes. Dus? Als ik had gewild had ik je allang neergestoken!";
             }
@@ -497,6 +791,7 @@
             });
         });
 
+        // ---- VERHOORVERSLAG & DOORVERWIJZING NAAR LOGIKWIS ----
         suspectStatementForm.addEventListener('submit', (e) => {
             e.preventDefault();
             const tekst = suspectStatementText.value.trim();
@@ -508,7 +803,13 @@
                 verslag: tekst,
                 timestamp: Date.now()
             }).then(() => {
-                alert("Het officiële verhoorverslag is succesvol verwerkt en opgeslagen!");
+                verhoorScreen.classList.add('hidden');
+                logikwisScreen.classList.remove('hidden');
+                if (!window._puzzleInitialized) {
+                    initPuzzleEvents();
+                    window._puzzleInitialized = true;
+                }
+                logikwisScreen.scrollTop = 0;
             });
         });
 
@@ -522,7 +823,6 @@
             opsporingScreen.classList.add('hidden');
             verhoorScreen.classList.remove('hidden');
 
-            // Instructie voor de cautie
             const instructieBubble = document.createElement('div');
             instructieBubble.className = "bg-slate-900/90 p-4 rounded-lg max-w-[95%] border border-amber-500 text-xs shadow-lg mb-3";
             instructieBubble.innerHTML = `
@@ -545,7 +845,9 @@
                 loginScreen.classList.add('hidden');
                 appScreen.classList.remove('hidden');
 
-                // OC-briefing
+                // Start de gefilterde listeners voor deze klas
+                setupListeners();
+
                 const ocBubble = document.createElement('div');
                 ocBubble.className = "bg-slate-900/80 p-3 rounded-lg max-w-[90%] border border-amber-500/45 text-xs shadow-md mb-2";
                 ocBubble.innerHTML = `
@@ -602,7 +904,6 @@
                     feedContainer.scrollTop = feedContainer.scrollHeight;
                 }
             } else {
-                // Alleen de feedbacklijst updaten
                 const listContainer = document.getElementById(`feedback-list-${pad}-${uniekeKey}`);
                 if (listContainer) {
                     listContainer.innerHTML = feedbackHtml || '<p class="text-xs text-slate-500 italic">Nog geen feedback ontvangen.</p>';
@@ -628,30 +929,118 @@
             });
         };
 
-        // ---- REALTIME LISTENERS ----
-        // Statements (getuigen)
-        onChildAdded(ref(database, 'statements'), (snapshot) => {
-            bouwVerklaringCard('statements', snapshot.key, snapshot.val());
-        });
-        onChildChanged(ref(database, 'statements'), (snapshot) => {
-            bouwVerklaringCard('statements', snapshot.key, snapshot.val());
-        });
-        onChildRemoved(ref(database, 'statements'), (snapshot) => {
-            const card = document.getElementById(`card-statements-${snapshot.key}`);
-            if (card) card.remove();
-        });
+        // ---- LOGIKWIS (AANGEPAST) ----
+        const puzzleSolution = {
+            "Anass": ["Zijnlommerstraat", "Slaan"],
+            "Brahim": ["La Fresh", "Schoppen"],
+            "Casper": ["Blauwpoortsbrug", "Steken"],
+            "La Fresh": ["Schoppen"],
+            "Zijnlommerstraat": ["Slaan"],
+            "Blauwpoortsbrug": ["Steken"],
+            "Schoppen": ["La Fresh"],
+            "Slaan": ["Zijnlommerstraat"],
+            "Steken": ["Blauwpoortsbrug"]
+        };
 
-        // Suspect statements (verdachten)
-        onChildAdded(ref(database, 'suspect_statements'), (snapshot) => {
-            bouwVerklaringCard('suspect_statements', snapshot.key, snapshot.val());
-        });
-        onChildChanged(ref(database, 'suspect_statements'), (snapshot) => {
-            bouwVerklaringCard('suspect_statements', snapshot.key, snapshot.val());
-        });
-        onChildRemoved(ref(database, 'suspect_statements'), (snapshot) => {
-            const card = document.getElementById(`card-suspect_statements-${snapshot.key}`);
-            if (card) card.remove();
-        });
+        function initPuzzleEvents() {
+            const cells = document.querySelectorAll('#puzzle-table .cell');
+            cells.forEach(cell => {
+                cell.addEventListener('click', function(e) {
+                    if (e.target.classList.contains('clear-btn')) return;
+                    cycleState(this);
+                });
+                const clearBtn = cell.querySelector('.clear-btn');
+                if (clearBtn) {
+                    clearBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        clearCell(this.parentElement);
+                    });
+                }
+            });
+            document.getElementById('reset-puzzle-btn').addEventListener('click', resetPuzzle);
+        }
+
+        function cycleState(cell) {
+            const contentSpan = cell.querySelector('.content');
+            if (!contentSpan) return;
+
+            if (!cell.classList.contains('state-X') && !cell.classList.contains('state-V')) {
+                cell.classList.add('state-X');
+                contentSpan.innerText = 'X';
+            } else if (cell.classList.contains('state-X')) {
+                cell.classList.remove('state-X');
+                cell.classList.add('state-V');
+                contentSpan.innerText = 'V';
+                autoCross(cell);
+            } else {
+                cell.classList.remove('state-V');
+                contentSpan.innerText = '';
+            }
+            checkWin();
+        }
+
+        function clearCell(cell) {
+            cell.classList.remove('state-X', 'state-V');
+            cell.querySelector('.content').innerText = '';
+            checkWin();
+        }
+
+        function autoCross(vinkjeCell) {
+            const rgroup = vinkjeCell.dataset.rgroup;
+            const cgroup = vinkjeCell.dataset.cgroup;
+            const rowName = vinkjeCell.parentElement.dataset.row;
+            const colName = vinkjeCell.dataset.col;
+
+            const allCells = document.querySelectorAll('#puzzle-table .cell');
+            allCells.forEach(c => {
+                if (c !== vinkjeCell && c.dataset.rgroup === rgroup && c.dataset.cgroup === cgroup) {
+                    if (c.parentElement.dataset.row === rowName || c.dataset.col === colName) {
+                        if (!c.classList.contains('state-V')) {
+                            c.classList.remove('state-X');
+                            c.classList.add('state-X');
+                            c.querySelector('.content').innerText = 'X';
+                        }
+                    }
+                }
+            });
+        }
+
+        function resetPuzzle() {
+            if (confirm("Weet je zeker dat je de hele puzzel wilt wissen?")) {
+                const allCells = document.querySelectorAll('#puzzle-table .cell');
+                allCells.forEach(cell => {
+                    cell.classList.remove('state-X', 'state-V');
+                    cell.querySelector('.content').innerText = '';
+                });
+                document.getElementById('win-msg').style.display = 'none';
+            }
+        }
+
+        function checkWin() {
+            let correctVinkjes = 0;
+            let falseVinkjes = 0;
+            const allCells = document.querySelectorAll('#puzzle-table .cell');
+
+            allCells.forEach(cell => {
+                if (cell.classList.contains('state-V')) {
+                    const rowName = cell.parentElement.dataset.row;
+                    const colName = cell.dataset.col;
+                    if (puzzleSolution[rowName] && puzzleSolution[rowName].includes(colName)) {
+                        correctVinkjes++;
+                    } else {
+                        falseVinkjes++;
+                    }
+                }
+            });
+
+            const totalVInSolution = Object.values(puzzleSolution).reduce((sum, arr) => sum + arr.length, 0);
+            if (correctVinkjes === totalVInSolution && falseVinkjes === 0) {
+                document.getElementById('win-msg').style.display = 'block';
+                logikwisScreen.scrollTop = 0;
+            } else {
+                document.getElementById('win-msg').style.display = 'none';
+            }
+        }
 
         // ---- KOPPELEN VAN KNOMMEN ----
         document.querySelectorAll('#btn-logout').forEach(btn => {
@@ -661,7 +1050,7 @@
             btn.addEventListener('click', wisAlleData);
         });
 
-        // (Optioneel) spraak ondersteuning voor voices laden
+        // Spraakondersteuning
         if ('speechSynthesis' in window) {
             window.speechSynthesis.getVoices();
             window.speechSynthesis.onvoiceschanged = () => {
